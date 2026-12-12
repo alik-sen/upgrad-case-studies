@@ -1,7 +1,5 @@
 # Northwind Knowledge-Retrieval Assistant (Case Study 1)
 
-Brief: [AI_Engineer_Case_Study_1_Knowledge_Retrieval_Assistant.pdf](AI_Engineer_Case_Study_1_Knowledge_Retrieval_Assistant.pdf)
-
 A retrieval-augmented support assistant for a (fictional, synthetic) global tech vendor, **Northwind Devices**, with hardware (NW-R200 router, NW-S50 NAS), firmware-versioned manuals, a software app (NW-Link) and a cloud dashboard (NW-Cloud). Every answer carries `[S#]` citations; when the docs don't support an answer the assistant **abstains and escalates** instead of guessing.
 
 **Chosen use case: customer-facing self-serve assistant that escalates to a human below a confidence threshold.** Why: the brief's core promise is "tell us when it doesn't know". A customer-facing bot makes the abstain/escalate path the main safety feature, and it forces a hard access-tier boundary (customers must never see internal wiki/tickets), which is the harder and more testable problem. Deflection rate is the primary business KPI (agent override rate is also simulated, see below).
@@ -12,14 +10,12 @@ A retrieval-augmented support assistant for a (fictional, synthetic) global tech
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python data/build_corpus.py          # regenerate corpus (118 docs) + golden set (100 records) - deterministic
-python -m src.index                  # OPTIONAL: a pre-built index is committed in .index/. Re-run this to rebuild it
-                                     # (~25 s) after changing chunking, the corpus or the embedding model in config/versions.yaml
+python -m src.index                  # build dense + BM25 index (~25 s, downloads two small ONNX models once)
 streamlit run app.py                 # UI: enter your OpenRouter key in the sidebar
 uvicorn api:app --port 8000          # optional API (key via X-OpenRouter-Key header)
 ```
 
 * **OpenRouter key and model are entered in the UI** (password field, session only, never stored or logged). The model dropdown contains exactly **Claude Sonnet 5.5** and **Claude Haiku 5.5**; a checkbox lets the router choose automatically. Slugs live in `config/versions.yaml` (`anthropic/claude-haiku-5.5` was exercised live once; the Sonnet slug is unverified; correct it there if OpenRouter names it differently).
-* The committed `.index/` is derived data (dense vectors + chunks). If you edit `data/`, the `chunking` block or the embedding model, **rebuild it** with `python -m src.index`; a stale index gives wrong results. The two ONNX models (embedder + re-ranker) are still downloaded from Hugging Face on first use.
 * Without a key the app still works: you get cited documentation excerpts (extractive mode).
 
 ## Architecture
@@ -89,6 +85,8 @@ Rule-based and explainable: +2 high-risk action (factory reset, firmware flash, 
 | Retrieval latency P50 / P95 | 17 / 24 ms | 746 / 828 ms (CPU, includes cross-encoder) |
 
 ![KPIs](docs/charts/kpi_v1_vs_v2.png)
+
+Full 100-record results, per-category tables and the raw per-question rows are in [eval/results/GOLDEN_SET_RESULTS.md](eval/results/GOLDEN_SET_RESULTS.md) (e.g. exact error-code Recall@5 0.599 -> 0.922; over all 100 records v2's false-IDK is 15/80 vs 2/80, and on conflict questions v2's top-1 chunk is the older manual more often than v1's (hit@1 0.50 vs 0.63) but it always surfaces both versions, 8/8).
 
 Reading this honestly: v2 is clearly better at ranking, safety and conflicts; the price is a **higher false "I don't know" rate (25% vs 6%)**, because the stricter gate also refuses some low-lexical-overlap paraphrases, and ~0.8 s more retrieval latency. Simulated deflection/override are slightly worse for v2 for the same reason. That trade-off (refuse more rather than hallucinate) is deliberate for this use case, and the floor can be relaxed in `versions.yaml`. Full per-question rows are in `eval/results/*_heldout.json` and the UI Performance tab.
 
