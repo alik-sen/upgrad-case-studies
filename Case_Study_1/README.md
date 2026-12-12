@@ -1,5 +1,7 @@
 # Northwind Knowledge-Retrieval Assistant (Case Study 1)
 
+Brief: [AI_Engineer_Case_Study_1_Knowledge_Retrieval_Assistant.pdf](AI_Engineer_Case_Study_1_Knowledge_Retrieval_Assistant.pdf)
+
 A retrieval-augmented support assistant for a (fictional, synthetic) global tech vendor, **Northwind Devices**, with hardware (NW-R200 router, NW-S50 NAS), firmware-versioned manuals, a software app (NW-Link) and a cloud dashboard (NW-Cloud). Every answer carries `[S#]` citations; when the docs don't support an answer the assistant **abstains and escalates** instead of guessing.
 
 **Chosen use case: customer-facing self-serve assistant that escalates to a human below a confidence threshold.** Why: the brief's core promise is "tell us when it doesn't know". A customer-facing bot makes the abstain/escalate path the main safety feature, and it forces a hard access-tier boundary (customers must never see internal wiki/tickets), which is the harder and more testable problem. Deflection rate is the primary business KPI (agent override rate is also simulated, see below).
@@ -10,12 +12,14 @@ A retrieval-augmented support assistant for a (fictional, synthetic) global tech
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python data/build_corpus.py          # regenerate corpus (118 docs) + golden set (100 records) - deterministic
-python -m src.index                  # build dense + BM25 index (~25 s, downloads two small ONNX models once)
+python -m src.index                  # OPTIONAL: a pre-built index is committed in .index/. Re-run this to rebuild it
+                                     # (~25 s) after changing chunking, the corpus or the embedding model in config/versions.yaml
 streamlit run app.py                 # UI: enter your OpenRouter key in the sidebar
 uvicorn api:app --port 8000          # optional API (key via X-OpenRouter-Key header)
 ```
 
 * **OpenRouter key and model are entered in the UI** (password field, session only, never stored or logged). The model dropdown contains exactly **Claude Sonnet 5.5** and **Claude Haiku 5.5**; a checkbox lets the router choose automatically. Slugs live in `config/versions.yaml` (`anthropic/claude-haiku-5.5` was exercised live once; the Sonnet slug is unverified; correct it there if OpenRouter names it differently).
+* The committed `.index/` is derived data (dense vectors + chunks). If you edit `data/`, the `chunking` block or the embedding model, **rebuild it** with `python -m src.index`; a stale index gives wrong results. The two ONNX models (embedder + re-ranker) are still downloaded from Hugging Face on first use.
 * Without a key the app still works: you get cited documentation excerpts (extractive mode).
 
 ## Architecture

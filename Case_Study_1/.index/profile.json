@@ -1,0 +1,69 @@
+{
+  "n_docs": 118,
+  "n_chunks": 278,
+  "by_type": {
+    "manual": 40,
+    "ticket": 37,
+    "wiki": 41
+  },
+  "by_tier": {
+    "public": 106,
+    "internal": 12
+  },
+  "doc_chars": {
+    "manual": {
+      "min": 1133,
+      "mean": 1459,
+      "max": 2578
+    },
+    "ticket": {
+      "min": 229,
+      "mean": 361,
+      "max": 450
+    },
+    "wiki": {
+      "min": 171,
+      "mean": 349,
+      "max": 506
+    }
+  },
+  "chunk_chars": {
+    "manual": {
+      "min": 189,
+      "mean": 345,
+      "max": 412,
+      "n": 200
+    },
+    "ticket": {
+      "min": 283,
+      "mean": 418,
+      "max": 504,
+      "n": 37
+    },
+    "wiki": {
+      "min": 209,
+      "mean": 399,
+      "max": 558,
+      "n": 41
+    }
+  },
+  "error_codes": 24,
+  "versions_per_product": {
+    "CLOUD": [
+      "6.9",
+      "7.2"
+    ],
+    "LINK": [
+      "4.8",
+      "5.1"
+    ],
+    "R200": [
+      "2.1",
+      "2.3"
+    ],
+    "S50": [
+      "3.0",
+      "3.2"
+    ]
+  }
+}
