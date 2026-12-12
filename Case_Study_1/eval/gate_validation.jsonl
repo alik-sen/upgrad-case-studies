@@ -1,0 +1,24 @@
+{"question": "My NW-R200 keeps dropping wifi when it gets warm, what can I do?", "must_refuse": false}
+{"question": "What does the amber blinking light on the router mean?", "must_refuse": false}
+{"question": "How do I enable SMB3 on the NAS?", "must_refuse": false}
+{"question": "The app says my token expired, what should I do?", "must_refuse": false}
+{"question": "Where can I set the DHCP pool range on the router?", "must_refuse": false}
+{"question": "How many days of telemetry does the Standard plan keep?", "must_refuse": false}
+{"question": "What retention should I set for snapshots?", "must_refuse": false}
+{"question": "Why can't I import my settings file in the app?", "must_refuse": false}
+{"question": "How do I verify the firmware download isn't corrupted?", "must_refuse": false}
+{"question": "What's the API rate limit for NW-Cloud?", "must_refuse": false}
+{"question": "How do I replace a failed drive in the NAS?", "must_refuse": false}
+{"question": "How do I fix a hanging CSV export?", "must_refuse": false}
+{"question": "How do I pair the NW-R200 with Alexa voice commands?", "must_refuse": true}
+{"question": "Can I run a Plex media server on the NW-S50?", "must_refuse": true}
+{"question": "How do I enable IPv6 prefix delegation on the router?", "must_refuse": true}
+{"question": "Does NW-Link support Apple Watch complications?", "must_refuse": true}
+{"question": "What are the SLA terms for NW-Cloud Enterprise?", "must_refuse": true}
+{"question": "How do I flash OpenWrt on my NW-R200?", "must_refuse": true}
+{"question": "What is the best pizza recipe?", "must_refuse": true}
+{"question": "How do I configure a VLAN trunk on the NAS?", "must_refuse": true}
+{"question": "How do I export NW-Cloud data to Snowflake?", "must_refuse": true}
+{"question": "Can the NW-S50 replace my home thermostat?", "must_refuse": true}
+{"question": "How do I change the voice of the assistant in the app?", "must_refuse": true}
+{"question": "What's the return policy for the NW-R200 in Australia?", "must_refuse": true}

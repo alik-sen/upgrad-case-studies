@@ -1,0 +1,62 @@
+MODE: SIMULATED LLM provider (no OpenRouter key)
+
+--- No failure (baseline)  faults={}
+    [retrieval] v2:hybrid+rerank       OK  
+    [generation] haiku                  OK  
+    => status=answered retriever=hybrid_rerank model_used=haiku cited=['MAN-R200-ERR-2.1'] 1688ms
+    answer: 'Error E-5302: Firmware signature invalid [S1]'
+
+--- v2 re-ranker crashes  faults={'fail_reranker': True}
+    [retrieval] v2:hybrid+rerank       FAIL InjectedFault: hybrid/rerank stage failed
+    [retrieval] v1:dense               OK    (fallback)
+    [generation] haiku                  OK  
+    => status=answered retriever=dense model_used=haiku cited=['MAN-R200-ERR-2.3'] 18ms
+    answer: 'Error E-5302: Firmware signature invalid [S1]'
+
+--- v2 retriever hangs > 3 s (timeout)  faults={'slow_retriever': True}
+    [retrieval] v2:hybrid+rerank       FAIL StageTimeout: exceeded 3.0s
+    [retrieval] v1:dense               OK    (fallback)
+    [generation] haiku                  OK  
+    => status=answered retriever=dense model_used=haiku cited=['MAN-R200-ERR-2.3'] 3016ms
+    answer: 'Error E-5302: Firmware signature invalid [S1]'
+
+--- Dense index unavailable  faults={'fail_dense': True}
+    [retrieval] v2:hybrid+rerank       FAIL InjectedFault: dense index unavailable
+    [retrieval] v1:dense               FAIL InjectedFault: dense index unavailable
+    [retrieval] bm25-only              OK    (fallback)
+    [generation] haiku                  OK  
+    => status=answered retriever=bm25 model_used=haiku cited=['MAN-R200-ERR-2.1'] 4ms
+    answer: 'Error E-5302: Firmware signature invalid [S1]'
+
+--- Primary model returns 5xx  faults={'fail_primary_model': True}
+    [retrieval] v2:hybrid+rerank       OK  
+    [generation] haiku                  FAIL InjectedFault: haiku: simulated provider error (HTTP 503)
+    [generation] haiku                  FAIL InjectedFault: haiku: simulated provider error (HTTP 503)
+    [generation] sonnet                 OK    (fallback)
+    => status=answered retriever=hybrid_rerank model_used=sonnet cited=['MAN-R200-ERR-2.1'] 1297ms
+    answer: 'Error E-5302: Firmware signature invalid [S1]'
+
+--- Primary model times out  faults={'slow_llm': True}
+    [retrieval] v2:hybrid+rerank       OK  
+    [generation] haiku                  FAIL StageTimeout: exceeded 20.0s
+    [generation] sonnet                 OK    (fallback)
+    => status=answered retriever=hybrid_rerank model_used=sonnet cited=['MAN-R200-ERR-2.1'] 1113ms
+    answer: 'Error E-5302: Firmware signature invalid [S1]'
+
+--- BOTH models down / bad key  faults={'fail_all_models': True}
+    [retrieval] v2:hybrid+rerank       OK  
+    [generation] haiku                  FAIL InjectedFault: haiku: simulated provider error (HTTP 503)
+    [generation] haiku                  FAIL InjectedFault: haiku: simulated provider error (HTTP 503)
+    [generation] sonnet                 FAIL InjectedFault: sonnet: simulated provider error (HTTP 503)
+    => status=extractive retriever=hybrid_rerank model_used=None cited=['MAN-R200-ERR-2.1'] 1118ms
+    answer: 'Documentation excerpt: Error E-5302: Firmware signature invalid Cause: the firmware image is corrupted or was downloaded from an u'
+
+--- Retriever AND both models down  faults={'fail_reranker': True, 'fail_dense': True, 'fail_all_models': True}
+    [retrieval] v2:hybrid+rerank       FAIL InjectedFault: hybrid/rerank stage failed
+    [retrieval] v1:dense               FAIL InjectedFault: dense index unavailable
+    [retrieval] bm25-only              OK    (fallback)
+    [generation] haiku                  FAIL InjectedFault: haiku: simulated provider error (HTTP 503)
+    [generation] haiku                  FAIL InjectedFault: haiku: simulated provider error (HTTP 503)
+    [generation] sonnet                 FAIL InjectedFault: sonnet: simulated provider error (HTTP 503)
+    => status=extractive retriever=bm25 model_used=None cited=['MAN-R200-ERR-2.1'] 403ms
+    answer: 'Documentation excerpt: Error E-5302: Firmware signature invalid Cause: the firmware image is corrupted or was downloaded from an u'
