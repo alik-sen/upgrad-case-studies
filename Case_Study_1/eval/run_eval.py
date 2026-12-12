@@ -82,7 +82,11 @@ def evaluate(version: str, split: str, k: int = 5, use_llm: bool = False, model:
                    rr=reciprocal_rank(scored, rel) if rel else None, top1_relevant=bool(scored and scored[0] in rel),
                    leaked=bool(forb & set(ids)) or any(h.meta["tier"] != "public" for h in res.hits),
                    conflict_surfaced=bool(res.conflicts), latency_ms=round(ms, 1), total_ms=full["latency_ms"]["total"],
-                   status=full["status"], answered=answered, answer=full["answer"][:400], split=rec["split"])
+                   status=full["status"], answered=answered,
+                   gen_failures=sum(1 for t in full["trace"] if t.get("stage") == "generation" and t.get("ok") is False),
+                   gen_violations=sum(1 for t in full["trace"] if t.get("stage") == "grounding"),
+                   model_used=(full["route"] or {}).get("model_used"), route_model=(full["route"] or {}).get("model"),
+                   usage=full.get("usage"), answer=full["answer"][:400], split=rec["split"])
         if rec["expected_answer_points"] and answered:
             row["covered"] = all(point_covered(p, full["answer"]) for p in rec["expected_answer_points"])
         if rec["category"] == "conflict":
@@ -128,8 +132,9 @@ def evaluate(version: str, split: str, k: int = 5, use_llm: bool = False, model:
 
 
 def save(result: dict) -> Path:
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    p = RESULTS / f"{time.strftime('%Y%m%d-%H%M%S')}_{result['config_hash']}_{result['version']}_{result['split']}.json"
+    d = RESULTS / "llm" if result["metrics"]["mode"].startswith("llm") else RESULTS
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{time.strftime('%Y%m%d-%H%M%S')}_{result['config_hash']}_{result['version']}_{result['split']}.json"
     p.write_text(json.dumps(result, indent=1))
     return p
 

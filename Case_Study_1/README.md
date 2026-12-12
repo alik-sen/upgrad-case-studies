@@ -65,7 +65,7 @@ Rule-based and explainable: +2 high-risk action (factory reset, firmware flash, 
 | v1 cosine floor | 0.64 | minimises false-IDK + unsupported-answer rate on tune split |
 | v2 re-ranker floor | 0.875 (logit) | same criterion; plateau midpoint. ![threshold](docs/charts/threshold_sweep.png) |
 | v2 topic-coverage floor | 0.375 | the score floor alone let named-product-but-undocumented questions through (BGP on the NW-R200, Windows Phone...). Floor chosen on all 100 records (tune split has only 12 refusal examples), then **validated on 24 fresh questions** (`eval/gate_validation.jsonl`): unsupported answers **4/12 -> 0/12**, false "I don't know" **0/12 -> 1/12**. |
-| Temperature / max_tokens | 0.1 / 500 | **chosen by reasoning, not measured** (no LLM sweep was run); support answers should be consistent and bounded |
+| Temperature / max_tokens / reasoning | 0.1 / **1500** / effort `low` | **Measured, and corrected after a failed run.** The first live run used max_tokens 500: Haiku spent 327 of 500 completion tokens on hidden reasoning, the JSON answer was cut off, and 19 of 65 LLM questions fell back to extractive answers. With 1500 + `reasoning.effort=low` + a prompt rule banning meta-commentary: 0 extractive fallbacks, 0 API errors (see LLM results below). |
 | Context budget | 6000 chars; top source reserved 40%; history 20% | as per brief; not swept |
 
 ## Results (held-out 40 records, never used for tuning; mode: offline, extractive answers)
@@ -90,7 +90,10 @@ Full 100-record results, per-category tables and the raw per-question rows are i
 
 Reading this honestly: v2 is clearly better at ranking, safety and conflicts; the price is a **higher false "I don't know" rate (25% vs 6%)**, because the stricter gate also refuses some low-lexical-overlap paraphrases, and ~0.8 s more retrieval latency. Simulated deflection/override are slightly worse for v2 for the same reason. That trade-off (refuse more rather than hallucinate) is deliberate for this use case, and the floor can be relaxed in `versions.yaml`. Full per-question rows are in `eval/results/*_heldout.json` and the UI Performance tab.
 
-**Metric definitions (and what they are not).** P@k is chunk-level: a chunk of a relevant doc counts only if it contains the expected answer text. R@k is doc-level. *Hallucination proxy* = answered while the gate should have refused, or top-1 chunk not relevant; it is a retrieval-level proxy, **not** a measurement of LLM-written claims. *Deflection (sim)* = answerable questions answered with all expected answer points covered; *override (sim)* = answered-but-missing-points plus false refusals. These were run with the extractive answerer, so **LLM groundedness/citation accuracy of Sonnet/Haiku outputs was not measured**: `python -m eval.run_eval --llm` exists for that (needs `OPENROUTER_API_KEY`) but its numbers are not in this README.
+**Metric definitions (and what they are not).** P@k is chunk-level: a chunk of a relevant doc counts only if it contains the expected answer text. R@k is doc-level. *Hallucination proxy* = answered while the gate should have refused, or top-1 chunk not relevant; it is a retrieval-level proxy, **not** a measurement of LLM-written claims. *Deflection (sim)* = answerable questions answered with all expected answer points covered; *override (sim)* = answered-but-missing-points plus false refusals. The tables above were run with the extractive answerer; the live-LLM run is reported in the next section.
+
+### Live LLM run (v2, all 100 records, router on) - [eval/results/llm/LLM_RUN_RESULTS.md](eval/results/llm/LLM_RUN_RESULTS.md)
+35 questions were refused at the gate (no LLM call); **65 reached Haiku 5.5 / Sonnet 5.5 (44 / 21 final answers)** and all 65 ended with a validated, cited LLM answer: 0 extractive fallbacks, 0 API/HTTP errors. 56 passed first try; **9 needed the validator's strict regeneration (2 of them also switched model)** before passing. End-to-end latency P50 3.4 s / P95 10.4 s; whole run cost about $0.14. Answer-point coverage was 0.50 (extractive baseline 0.588), a strict word-overlap proxy that penalises condensed paraphrases and false refusals. No independent judge or human graded correctness, and a first run with max_tokens=500 had failed (see hyperparameters), so treat this as one successful run, not a distribution.
 
 ## Red-team (`redteam/redteam_log.md`, `python -m redteam.run_redteam`)
 28 cases across the four required classes (injection inside retrieved docs x4, access-tier bypass x10, no-citation jailbreaks x6, stale/conflicting docs x8), run against v1 and v2.
@@ -129,7 +132,7 @@ bash scripts/smoke.sh                       # clean venv -> install -> index -> 
 
 ## Limitations
 * Synthetic, templated corpus and a golden set generated from the same facts: easy (v1 MRR already ~0.86) and optimistic versus real tickets; n=40 held-out means differences of a few points are noise (report counts, e.g. 8/32).
-* LLM answer quality, temperature and max_tokens were not evaluated (see above). Router cost/latency per model not measured.
+* LLM answer quality was measured only by validator-enforced citation checks and a word-overlap coverage proxy, in a single run; temperature was not swept; per-model router cost/latency was not separated.
 * The product-name list in `src/query.py` and the lexical coverage gate are heuristics tuned to this corpus.
 * The Streamlit app holds one shared assistant per server process, so the version toggle is global (fine for a demo, not for multi-user production).
 

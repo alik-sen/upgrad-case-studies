@@ -25,7 +25,8 @@ chunking:
 
 generation:
   temperature: 0.1
-  max_tokens: 500
+  max_tokens: 1500            # measured: 500 truncated the JSON because ~65% of tokens went to hidden reasoning
+  reasoning_effort: low       # OpenRouter `reasoning.effort`; keeps hidden reasoning small so the JSON answer is never cut off
   top_source_share: 0.40      # guaranteed share of the context budget for the best source
   context_chars: 6000
 
